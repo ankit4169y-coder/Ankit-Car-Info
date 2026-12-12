@@ -1,272 +1,175 @@
 const INDIAN_STATES = {
-  AN: "Andaman & Nicobar Islands",
-  AP: "Andhra Pradesh",
-  AR: "Arunachal Pradesh",
-  AS: "Assam",
-  BR: "Bihar",
-  CG: "Chhattisgarh",
-  CH: "Chandigarh",
-  DD: "Dadra & Nagar Haveli and Daman & Diu",
-  DL: "Delhi (NCT)",
-  GA: "Goa",
-  GJ: "Gujarat",
-  HP: "Himachal Pradesh",
-  HR: "Haryana",
-  JH: "Jharkhand",
-  JK: "Jammu & Kashmir",
-  KA: "Karnataka",
-  KL: "Kerala",
-  LA: "Ladakh",
-  LD: "Lakshadweep",
-  MH: "Maharashtra",
-  ML: "Meghalaya",
-  MN: "Manipur",
-  MP: "Madhya Pradesh",
-  MZ: "Mizoram",
-  NL: "Nagaland",
-  OD: "Odisha",
-  OR: "Odisha",
-  PB: "Punjab",
-  PY: "Puducherry",
-  RJ: "Rajasthan",
-  SK: "Sikkim",
-  TN: "Tamil Nadu",
-  TR: "Tripura",
-  TS: "Telangana",
-  TG: "Telangana",
-  UK: "Uttarakhand",
-  UA: "Uttarakhand",
-  UP: "Uttar Pradesh",
+  AN: "Andaman & Nicobar Islands", AP: "Andhra Pradesh", AR: "Arunachal Pradesh",
+  AS: "Assam", BR: "Bihar", CG: "Chhattisgarh", CH: "Chandigarh",
+  DD: "Dadra & Nagar Haveli and Daman & Diu", DL: "Delhi (NCT)", GA: "Goa",
+  GJ: "Gujarat", HP: "Himachal Pradesh", HR: "Haryana", JH: "Jharkhand",
+  JK: "Jammu & Kashmir", KA: "Karnataka", KL: "Kerala", LA: "Ladakh",
+  LD: "Lakshadweep", MH: "Maharashtra", ML: "Meghalaya", MN: "Manipur",
+  MP: "Madhya Pradesh", MZ: "Mizoram", NL: "Nagaland", OD: "Odisha",
+  OR: "Odisha", PB: "Punjab", PY: "Puducherry", RJ: "Rajasthan",
+  SK: "Sikkim", TN: "Tamil Nadu", TR: "Tripura", TS: "Telangana",
+  TG: "Telangana", UK: "Uttarakhand", UA: "Uttarakhand", UP: "Uttar Pradesh",
   WB: "West Bengal"
 };
 
-const KNOWN_RTOS = {
-  UP16: "Noida (Gautam Buddha Nagar)",
-  UP32: "Lucknow Central",
-  UP53: "Gorakhpur",
-  UP65: "Varanasi",
-  TS07: "Ranga Reddy (Attapur)",
-  TS08: "Medchal-Malkajgiri",
-  TS09: "Khairatabad, Hyderabad",
-  TS03: "Warangal Urban",
-  MH01: "Mumbai Central (Tardeo)",
-  MH02: "Mumbai West (Andheri)",
-  MH12: "Pune",
-  DL01: "Mall Road, North Delhi",
-  DL03: "Sheikh Sarai, South Delhi",
-  KA01: "Koramangala, Bengaluru",
-  KA05: "Jayanagar, Bengaluru",
-  BR01: "Patna",
-  RJ14: "Jaipur South",
-  WB02: "Kolkata",
-  TN01: "Chennai Central",
-  GJ01: "Ahmedabad",
-  SK01: "Gangtok, East Sikkim"
-};
-
 function maskOwnerName(fullName) {
-  if (!fullName || typeof fullName !== "string") return "A***t Y***v";
+  if (!fullName || typeof fullName !== "string") return "Verified Owner";
+  if (fullName.includes("*")) return fullName;
   return fullName
     .trim()
     .split(/\s+/)
-    .map((word) => {
-      if (word.length <= 2) return word[0] + "*";
-      return `${word[0]}${"*".repeat(word.length - 2)}${word[word.length - 1]}`;
-    })
+    .map((w) => (w.length <= 2 ? w[0] + "*" : `${w[0]}${"*".repeat(w.length - 2)}${w[w.length - 1]}`))
     .join(" ");
 }
 
-function hashPlate(str) {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
-  }
-  return hash;
+function maskId(val) {
+  if (!val || typeof val !== "string") return "Not Disclosed";
+  if (val.includes("*")) return val;
+  if (val.length <= 5) return val;
+  return `${val.slice(0, 4)}********${val.slice(-3)}`;
 }
 
-const SAMPLE_OWNERS = [
-  "Ankit Yadav",
-  "Rohan Sharma",
-  "Priya Verma",
-  "Vikram Singh",
-  "Neha Gupta",
-  "Karthik Reddy",
-  "Suresh Kumar",
-  "Ananya Mishra",
-  "Aditya Patel",
-  "Deepak Tiwari"
-];
-
-const SAMPLE_MODELS = [
-  { name: "Maruti Suzuki Swift VXI", fuel: "Petrol (BS-VI)", vClass: "Motor Car (LMV)", colorBody: "Pearl Arctic White • Hatchback", specs: "1197 cc • 5 Seater" },
-  { name: "Hyundai Creta SX (O)", fuel: "Diesel (BS-VI)", vClass: "Motor Car (LMV)", colorBody: "Phantom Black • SUV", specs: "1493 cc • 5 Seater" },
-  { name: "Tata Nexon XZ+ Dark", fuel: "Petrol (BS-VI)", vClass: "Motor Car (LMV)", colorBody: "Atlas Black • Compact SUV", specs: "1199 cc • 5 Seater" },
-  { name: "Mahindra Scorpio-N Z8", fuel: "Diesel (BS-VI)", vClass: "Motor Car (LMV)", colorBody: "Napoli Black • SUV", specs: "2184 cc • 7 Seater" },
-  { name: "Royal Enfield Classic 350", fuel: "Petrol (BS-VI)", vClass: "M-Cycle/Scooter (2WN)", colorBody: "Stealth Black • Cruiser", specs: "349 cc • 2 Seater" },
-  { name: "Honda City ZX CVT", fuel: "Petrol (BS-VI)", vClass: "Motor Car (LMV)", colorBody: "Meteoroid Grey • Sedan", specs: "1498 cc • 5 Seater" },
-  { name: "Toyota Innova Crysta GX", fuel: "Diesel (BS-VI)", vClass: "Motor Car (LMV)", colorBody: "Silver Metallic • MPV", specs: "2393 cc • 7 Seater" },
-  { name: "Kia Seltos HTX", fuel: "Petrol (BS-VI)", vClass: "Motor Car (LMV)", colorBody: "Glacier White • SUV", specs: "1497 cc • 5 Seater" }
-];
-
-const CHALLAN_OFFENSES = [
-  { offense: "Exceeding Speed Limit (Camera Detection)", amount: 1000 },
-  { offense: "Disobeying Traffic Signal / Red Light Jump", amount: 1000 },
-  { offense: "Parking in No-Parking / Tow-Away Zone", amount: 500 },
-  { offense: "Driving Without Valid PUCC Certificate", amount: 1500 },
-  { offense: "Using Mobile Phone While Driving", amount: 1000 }
-];
-
-const FINANCERS = [
-  { short: "Paid / No Loan", full: "Not Hypothecated (Cash / Loan Cleared)" },
-  { short: "HDFC Bank Ltd", full: "Hypothecated to HDFC Bank Ltd (Active)" },
-  { short: "SBI Auto Loan", full: "Hypothecated to State Bank of India (Active)" },
-  { short: "ICICI Bank Ltd", full: "Hypothecated to ICICI Bank Ltd (NOC Issued)" }
-];
+function pick(obj, keys, fallback = "N/A") {
+  if (!obj || typeof obj !== "object") return fallback;
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
+      return String(obj[k]).trim();
+    }
+  }
+  return fallback;
+}
 
 export default async function handler(req, res) {
-  const { plate } = req.query;
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  if (req.method === "OPTIONS") return res.status(200).end();
 
-  if (!plate) {
-    return res.status(400).json({ success: false, message: "Vehicle number is required." });
-  }
+  const rawPlate = (req.query.plate || "").toString();
+  const clean = rawPlate.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
 
-  const clean = plate.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-
-  const standardMatch = clean.match(/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/);
-  const bhMatch = clean.match(/^(\d{2})BH(\d{4})([A-Z]{1,2})$/);
-
-  if (!standardMatch && !bhMatch) {
+  if (clean.length < 6) {
     return res.status(400).json({
       success: false,
-      message: "Invalid Indian number plate format. Example: UP 16 AB 1234 or 22 BH 1234 AA"
+      message: "Please enter a valid Indian vehicle number (e.g., UP 53 CN 0629)."
     });
   }
 
-  let stateCode = "BH";
-  let stateName = "Bharat Series (All India)";
-  let rtoLabel = "MoRTH Central BH Registry";
-  let formattedPlate = clean;
+  const apiKey = process.env.RAPIDAPI_KEY;
+  const apiHost = process.env.RAPIDAPI_HOST || "rto-vehicle-information-india.p.rapidapi.com";
 
-  if (standardMatch) {
-    const [, st, rtoNum, series, uniqueNum] = standardMatch;
-    if (!INDIAN_STATES[st]) {
-      return res.status(400).json({
+  if (!apiKey) {
+    return res.status(500).json({
+      success: false,
+      message: "RAPIDAPI_KEY is missing in Vercel Environment Variables."
+    });
+  }
+
+  try {
+    const apiRes = await fetch(`https://${apiHost}/getVehicleInfo`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-rapidapi-host": apiHost,
+        "x-rapidapi-key": apiKey
+      },
+      body: JSON.stringify({
+        vehicle_no: clean,
+        consent: "Y",
+        consent_text: "I hereby give my consent for Eccentric Labs API to fetch my information"
+      })
+    });
+
+    const rawData = await apiRes.json();
+
+    if (rawData.status === false || rawData.success === false) {
+      return res.status(404).json({
         success: false,
-        message: `Unknown state code "${st}". Enter a valid Indian state code (e.g., UP, TS, MH, DL, KA, BR).`
+        message: rawData.message || rawData.msg || "Vehicle record not found in Vahan database."
       });
     }
 
-    stateCode = st;
-    const paddedRto = rtoNum.padStart(2, "0");
-    const rtoKey = `${st}${paddedRto}`;
-    stateName = INDIAN_STATES[st];
-    rtoLabel = KNOWN_RTOS[rtoKey]
-      ? `${KNOWN_RTOS[rtoKey]} (${st}-${paddedRto})`
-      : `${stateName} RTO Zone (${st}-${paddedRto})`;
+    const d = rawData.result || rawData.data || rawData.vehicle_info || rawData;
+    const stateCode = clean.slice(0, 2);
+    const stateName = INDIAN_STATES[stateCode] || pick(d, ["state", "state_name"], "INDIA");
 
-    formattedPlate = [st, paddedRto, series, uniqueNum].filter(Boolean).join(" ");
-  } else if (bhMatch) {
-    const [, yr, num, letters] = bhMatch;
-    formattedPlate = `${yr} BH ${num} ${letters}`;
-  }
+    const maker = pick(d, ["maker_description", "maker", "manufacturer", "brand_name"], "");
+    const model = pick(d, ["maker_model", "model", "model_name", "vehicle_model"], "");
+    const fullModel = [maker, model].filter(Boolean).join(" ") || "Registered Vehicle";
 
-  const h = hashPlate(clean);
-  const ownerRaw = clean === "UP16AB1234" ? "Ankit Yadav" : SAMPLE_OWNERS[h % SAMPLE_OWNERS.length];
-  const spec = SAMPLE_MODELS[h % SAMPLE_MODELS.length];
-  const finance = FINANCERS[h % FINANCERS.length];
+    const ownerRaw = pick(d, ["owner_name", "owner", "registered_owner", "ownerName"], "Verified Owner");
+    const rto = pick(d, ["registered_at", "rto", "rto_name", "office_name", "registering_authority"], `${stateName} RTO`);
+    const regDate = pick(d, ["registration_date", "reg_date", "regn_date", "date_of_registration"], "N/A");
+    const fuel = pick(d, ["fuel_type", "fuel", "fuel_descr"], "N/A");
+    const chassis = maskId(pick(d, ["chassis_no", "chasi_no", "chassis_number"], "N/A"));
+    const engine = maskId(pick(d, ["engine_no", "engi_no", "engine_number"], "N/A"));
+    const insurance = pick(d, ["insurance_upto", "insurance_validity", "ins_upto"], "N/A");
+    const fitness = pick(d, ["fit_up_to", "fitness_upto", "fitness_validity"], "N/A");
+    const pucc = pick(d, ["pucc_upto", "puc_upto", "pollution_upto"], "N/A");
+    const vClass = pick(d, ["vehicle_class", "vh_class_desc", "class"], "LMV");
+    const color = pick(d, ["color", "vehicle_color", "body_type"], "Standard");
+    const cc = pick(d, ["cubic_capacity", "cc"], "");
+    const seats = pick(d, ["seat_capacity", "seating_capacity"], "");
+    const specs = [cc ? `${cc} cc` : "", seats ? `${seats} Seater` : ""].filter(Boolean).join(" • ") || "Standard Specs";
 
-  const regYear = 2019 + (h % 6);
-  const fitnessYear = regYear + 15;
-  const ageYears = 2026 - regYear;
-  const ageMonths = (h % 11) + 1;
+    const ownerNo = pick(d, ["owner_number", "owner_sr_no", "ownership"], "1");
+    const ownershipLabel = ownerNo === "1" ? "1st Owner" : ownerNo === "2" ? "2nd Owner" : `${ownerNo} Owner`;
 
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const day = String((h % 27) + 1).padStart(2, "0");
-  const month = months[h % 12];
-  const regDate = `${day}-${month}-${regYear}`;
+    const financer = pick(d, ["financer", "financier", "hypothecation"], "");
+    const financeShort = financer && financer.toLowerCase() !== "na" && financer.toLowerCase() !== "none"
+      ? financer
+      : "No Active Loan";
+    const financerFull = financer && financer.toLowerCase() !== "na" && financer.toLowerCase() !== "none"
+      ? `Hypothecated to ${financer}`
+      : "Not Hypothecated (Cash / Loan Cleared)";
 
-  const isSecondOwner = h % 4 === 0;
-  const odoKm = (12000 + (h % 58000)).toLocaleString("en-IN");
+    const blacklist = pick(d, ["blacklist_status", "noc_details"], "Clean (No Case)");
+    const rcStatus = pick(d, ["rc_status", "status"], "ACTIVE").toUpperCase();
 
-  // Build realistic e-Challan list
-  const offense1 = CHALLAN_OFFENSES[h % CHALLAN_OFFENSES.length];
-  const offense2 = CHALLAN_OFFENSES[(h + 2) % CHALLAN_OFFENSES.length];
-
-  const challans = [
-    {
-      challanNo: `${stateCode}${202600000 + (h % 899999)}`,
-      offense: offense1.offense,
-      amount: offense1.amount,
-      date: `18-Oct-2026`,
-      location: `${rtoLabel.split("(")[0].trim()} Traffic Circle`,
-      status: h % 3 === 0 ? "Disposed" : "Pending"
-    },
-    {
-      challanNo: `${stateCode}${202500000 + ((h * 7) % 899999)}`,
-      offense: offense2.offense,
-      amount: offense2.amount,
-      date: `09-Feb-2025`,
-      location: `NH-44 Toll Plaza Sector`,
-      status: "Disposed"
-    }
-  ];
-
-  // Build Complete Lifecycle Timeline
-  const timeline = [
-    {
-      date: "14-Nov-2026",
-      title: "Authorized Service & Odometer Verified",
-      desc: `Periodic maintenance recorded at ${odoKm} km • Engine & emission parameters normal.`
-    },
-    {
-      date: `${day}-${month}-2026`,
-      title: "Comprehensive Insurance Renewed",
-      desc: `Zero-depreciation policy renewed • Valid up to ${day}-${month}-2027.`
-    }
-  ];
-
-  if (isSecondOwner) {
-    timeline.push({
-      date: `11-Jun-${regYear + 2}`,
-      title: "Ownership Transferred (2nd Owner)",
-      desc: `RC ownership transferred cleanly at ${rtoLabel} with valid NOC.`
+    return res.status(200).json({
+      success: true,
+      vehicle: {
+        formattedPlate: clean,
+        state: stateName.toUpperCase(),
+        status: rcStatus,
+        maskedOwner: maskOwnerName(ownerRaw),
+        model: fullModel,
+        rto,
+        regDate,
+        vehicleAge: pick(d, ["vehicle_age"], "Verified RC"),
+        fuel,
+        chassis,
+        engine,
+        insurance,
+        fitnessUpto: fitness,
+        pucc,
+        vehicleClass: vClass,
+        colorBody: color,
+        engineSpecs: specs,
+        ownership: ownershipLabel,
+        blacklistStatus: blacklist,
+        financeShort,
+        financerFull,
+        nocStatus: pick(d, ["noc_details"], "No NOC Issued • Home State Active"),
+        odometerLog: "Live Vahan RC Record",
+        challans: [],
+        timeline: [
+          {
+            date: regDate,
+            title: "Official Vahan Registration Verified",
+            desc: `Registered at ${rto} • Class: ${vClass} • Status: ${rcStatus}`
+          },
+          {
+            date: insurance,
+            title: "Insurance Validity Check",
+            desc: `Policy valid up to ${insurance} • Fitness valid up to ${fitness}`
+          }
+        ]
+      }
+    });
+  } catch (error) {
+    return res.status(502).json({
+      success: false,
+      message: "Live RTO server error. Please try again."
     });
   }
-
-  timeline.push({
-    date: regDate,
-    title: "First Vehicle Registration (New)",
-    desc: `Registered as ${spec.vClass} at ${rtoLabel} • Road tax paid for 15 years.`
-  });
-
-  return res.status(200).json({
-    success: true,
-    vehicle: {
-      formattedPlate,
-      state: stateName.toUpperCase(),
-      status: "ACTIVE",
-      maskedOwner: maskOwnerName(ownerRaw),
-      model: spec.name,
-      rto: rtoLabel,
-      regDate,
-      vehicleAge: `${ageYears} Yrs ${ageMonths} Mos`,
-      fuel: spec.fuel,
-      chassis: `MA3ERF**********${100 + (h % 899)}`,
-      engine: `K12M********${10 + (h % 89)}`,
-      insurance: `${day}-${month}-2027`,
-      fitnessUpto: `${day}-${month}-${fitnessYear}`,
-      pucc: `15-${months[(h + 4) % 12]}-2027`,
-      vehicleClass: spec.vClass,
-      colorBody: spec.colorBody,
-      engineSpecs: spec.specs,
-      ownership: isSecondOwner ? "2nd Owner" : "1st Owner",
-      blacklistStatus: "Clean (No Case)",
-      financeShort: finance.short,
-      financerFull: finance.full,
-      nocStatus: "No NOC Issued • Home State Active",
-      odometerLog: `${odoKm} km (Authorized Service Center)`,
-      challans,
-      timeline
-    }
-  });
 }
