@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ankit Car Info — Complete Vehicle History, RC & e-Challan Lookup</title>
+  <meta name="description" content="Check complete Indian vehicle history, RC details, e-challan status, ownership timeline, loan hypothecation, and insurance validity on Ankit Car Info." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-wrapper">
+    <!-- Top Glass Navbar -->
+    <nav class="navbar">
+      <div class="logo-area">
+        <div class="logo-icon">AC</div>
+        <div>
+          <span class="logo-text">Ankit Car Info</span>
+          <span class="logo-badge">ALL INDIA &bull; RC + CHALLAN</span>
+        </div>
+      </div>
+
+      <div id="loggedOutNav">
+        <button id="openAuthBtn" class="btn-glass">Login / Sign Up</button>
+      </div>
+      <div id="loggedInNav" class="user-pill hidden">
+        <span id="userEmailDisplay"></span>
+        <button id="logoutBtn" class="btn-logout">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Hero & Live HSRP Plate Section -->
+    <header class="hero">
+      <div class="pill-tag">MoRTH Compliant &bull; RC, Challan & Full Vehicle History</div>
+      <h1>Complete Vehicle & Challan Check</h1>
+      <p>Enter any Indian state registration number for full RC specs, pending e-challans, loan status, and ownership history.</p>
+
+      <!-- Live Interactive Indian HSRP Number Plate -->
+      <div class="hsrp-plate" aria-label="Live Number Plate Preview">
+        <span class="bolt bolt-left"></span>
+        <span class="bolt bolt-right"></span>
+        <div class="ind-strip">
+          <div class="chakra"></div>
+          <span>IND</span>
+        </div>
+        <div id="livePlatePreview" class="plate-number">UP 16 AB 1234</div>
+      </div>
+
+      <!-- Search Bar -->
+      <form id="searchForm" class="search-container">
+        <div class="input-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="plateInput"
+            placeholder="e.g., UP 16 AB 1234 or TS 09 EF 5678"
+            maxlength="16"
+            autocomplete="off"
+            required
+          />
+          <button type="button" id="clearInputBtn" class="clear-btn hidden" title="Clear">&times;</button>
+        </div>
+        <button type="submit" id="searchBtn" class="btn-search">
+          <span>Get Full Report</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </form>
+
+      <!-- Quick State Chips -->
+      <div class="quick-chips">
+        <span>Try states:</span>
+        <button type="button" class="chip" data-plate="UP16AB1234">UP (Noida)</button>
+        <button type="button" class="chip" data-plate="TS09EF5678">TS (Hyderabad)</button>
+        <button type="button" class="chip" data-plate="MH01CD9999">MH (Mumbai)</button>
+        <button type="button" class="chip" data-plate="DL3CAF4321">DL (Delhi)</button>
+        <button type="button" class="chip" data-plate="KA05MN7788">KA (Bengaluru)</button>
+        <button type="button" class="chip" data-plate="BR01PA2026">BR (Patna)</button>
+      </div>
+    </header>
+
+    <!-- Status States -->
+    <div id="errorBox" class="alert-error hidden"></div>
+
+    <div id="loader" class="loader-box hidden">
+      <div class="spinner"></div>
+      <p>Fetching RC, e-Challan & Ownership History...</p>
+    </div>
+
+    <!-- Complete Vehicle History Report -->
+    <section id="resultCard" class="rc-card hidden">
+      <!-- Top Header -->
+      <div class="rc-top-bar">
+        <div class="rc-title-group">
+          <span class="rc-label">VAHAN COMPLETE VEHICLE DOSSIER</span>
+          <h2 id="resPlate">UP 16 AB 1234</h2>
+          <p id="resSubModel" class="sub-model">Maruti Suzuki Swift VXI &bull; Petrol</p>
+        </div>
+        <div class="rc-badges">
+          <span id="resStateTag" class="state-badge">UTTAR PRADESH</span>
+          <span id="resStatus" class="status-badge">ACTIVE</span>
+        </div>
+      </div>
+
+      <!-- Quick Summary KPI Strip -->
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <span>Pending Challans</span>
+          <strong id="kpiChallanCount" class="text-warn">1 (₹1,000)</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Blacklist / Theft</span>
+          <strong id="kpiBlacklist" class="text-ok">Clean (No Case)</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Loan / Hypothecation</span>
+          <strong id="kpiFinance">Paid / No Loan</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Vehicle Age</span>
+          <strong id="kpiAge">5 Yrs 4 Mos</strong>
+        </div>
+      </div>
+
+      <!-- Masked Owner Card -->
+      <div class="owner-card">
+        <div class="owner-avatar" id="ownerInitial">A</div>
+        <div class="owner-info">
+          <span class="owner-label">REGISTERED OWNER (PRIVACY MASKED)</span>
+          <div class="owner-name-row">
+            <strong id="resOwner">A***t Y***v</strong>
+            <span id="resOwnershipBadge" class="verified-chip">1st Owner</span>
+          </div>
+        </div>
+        <button type="button" id="copyResultBtn" class="btn-copy">Copy Report</button>
+      </div>
+
+      <!-- Interactive Section Tabs -->
+      <div class="tabs-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="tabRc">RC & Vehicle Specs</button>
+        <button type="button" class="tab-btn" data-tab="tabChallan">
+          e-Challan History <span id="challanTabBadge" class="tab-count">1</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="tabHistory">Ownership & Timeline</button>
+      </div>
+
+      <!-- TAB 1: RC & Technical Specs -->
+      <div id="tabRc" class="tab-panel active">
+        <div class="specs-grid">
+          <div class="spec-box">
+            <span class="spec-label">Maker / Model</span>
+            <p id="resModel">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Registering Authority (RTO)</span>
+            <p id="resRto">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Registration Date</span>
+            <p id="resRegDate">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Fuel & Emission Norms</span>
+            <p id="resFuel">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Chassis Number</span>
+            <p id="resChassis" class="mono">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Engine Number</span>
+            <p id="resEngine" class="mono">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Vehicle Class</span>
+            <p id="resClass">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Color / Body Type</span>
+            <p id="resColor">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Cubic Capacity / Seats</span>
+            <p id="resEngineSpecs">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Insurance Valid Upto</span>
+            <p id="resInsurance" class="highlight-green">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Fitness / RC Valid Upto</span>
+            <p id="resFitness">-</p>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">PUCC & Road Tax</span>
+            <p id="resPucc">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: e-Challan History -->
+      <div id="tabChallan" class="tab-panel hidden">
+        <div class="challan-summary-bar">
+          <div>
+            <h4>Traffic e-Challan Records</h4>
+            <p id="challanSummaryText">Showing pending and previously disposed challans</p>
+          </div>
+          <div class="challan-total-box">
+            <span>Total Due</span>
+            <strong id="totalDueAmount">₹1,000</strong>
+          </div>
+        </div>
+        <div id="challanList" class="challan-list"></div>
+      </div>
+
+      <!-- TAB 3: Ownership, Finance & Timeline History -->
+      <div id="tabHistory" class="tab-panel hidden">
+        <div class="history-cards-row">
+          <div class="info-tile">
+            <span class="spec-label">Financer / Hypothecation</span>
+            <p id="resFinancer">Not Hypothecated (Cash Purchase)</p>
+          </div>
+          <div class="info-tile">
+            <span class="spec-label">NOC & Interstate Transfer</span>
+            <p id="resNoc">No NOC Issued &bull; Home State Active</p>
+          </div>
+          <div class="info-tile">
+            <span class="spec-label">Last Recorded Odometer</span>
+            <p id="resOdometer">42,850 km (Service Log)</p>
+          </div>
+        </div>
+
+        <h4 class="timeline-heading">Vehicle Lifecycle Timeline</h4>
+        <div id="historyTimeline" class="timeline"></div>
+      </div>
+
+      <div class="rc-footer-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        <span>Privacy Protected: Full owner names and critical identifiers are masked (e.g., <code>A***t Y***v</code>) under Indian data protection norms.</span>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Designed & Built by <strong>Ankit Yadav</strong> &bull; Ankit Car Info</p>
+    </footer>
+  </div>
+
+  <!-- Optional Login / Sign Up Modal -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button id="closeAuthBtn" class="modal-close">&times;</button>
+      <h2 id="authTitle">Welcome Back</h2>
+      <p class="modal-sub">Optional account to save your searched vehicles</p>
+
+      <div id="authError" class="modal-error hidden"></div>
+
+      <form id="authForm">
+        <div class="field-group hidden" id="nameGroup">
+          <label>Full Name</label>
+          <input type="text" id="authName" placeholder="Ankit Yadav" />
+        </div>
+        <div class="field-group">
+          <label>Email</label>
+          <input type="email" id="authEmail" placeholder="ankit@example.com" required />
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <input type="password" id="authPassword" placeholder="Min. 6 characters" minlength="6" required />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="btn-modal-primary">Login</button>
+      </form>
+
+      <div class="modal-divider"><span>OR</span></div>
+
+      <button id="googleLoginBtn" class="btn-modal-google">Continue with Google</button>
+
+      <p class="modal-switch">
+        <span id="switchText">New to Ankit Car Info?</span>
+        <a href="#" id="toggleAuthMode">Create Account</a>
+      </p>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
