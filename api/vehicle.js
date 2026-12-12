@@ -29,11 +29,31 @@ function maskId(val) {
   return `${val.slice(0, 4)}********${val.slice(-3)}`;
 }
 
-function pick(obj, keys, fallback = "N/A") {
+function deepPick(obj, targetKeys, fallback = "N/A") {
   if (!obj || typeof obj !== "object") return fallback;
-  for (const k of keys) {
-    if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
-      return String(obj[k]).trim();
+  const lowerTargets = targetKeys.map((k) => k.toLowerCase());
+  const queue = [obj];
+  const visited = new Set();
+
+  while (queue.length > 0) {
+    const curr = queue.shift();
+    if (!curr || typeof curr !== "object" || visited.has(curr)) continue;
+    visited.add(curr);
+
+    for (const key of Object.keys(curr)) {
+      const val = curr[key];
+      if (
+        lowerTargets.includes(key.toLowerCase()) &&
+        val !== undefined &&
+        val !== null &&
+        typeof val !== "object" &&
+        String(val).trim() !== ""
+      ) {
+        return String(val).trim();
+      }
+      if (val && typeof val === "object") {
+        queue.push(val);
+      }
     }
   }
   return fallback;
@@ -50,7 +70,7 @@ export default async function handler(req, res) {
   if (clean.length < 6) {
     return res.status(400).json({
       success: false,
-      message: "Please enter a valid Indian vehicle number (e.g., UP 53 CN 0629)."
+      message: "Please enter a valid Indian vehicle number (e.g., UP 53 EJ 0945)."
     });
   }
 
@@ -81,40 +101,41 @@ export default async function handler(req, res) {
 
     const rawData = await apiRes.json();
 
-    if (rawData.status === false || rawData.success === false) {
-      return res.status(404).json({
+    // Check if RapidAPI returned quota limit or error
+    const ownerCheck = deepPick(rawData, ["owner_name", "owner", "registered_owner", "ownerName", "full_name", "name"], "");
+    if (!apiRes.ok || rawData.status === false || rawData.success === false || !ownerCheck) {
+      const apiMsg = rawData.message || rawData.msg || rawData.error || JSON.stringify(rawData).slice(0, 180);
+      return res.status(400).json({
         success: false,
-        message: rawData.message || rawData.msg || "Vehicle record not found in Vahan database."
+        message: `RTO API Response: ${apiMsg}`
       });
     }
 
-    const d = rawData.result || rawData.data || rawData.vehicle_info || rawData;
     const stateCode = clean.slice(0, 2);
-    const stateName = INDIAN_STATES[stateCode] || pick(d, ["state", "state_name"], "INDIA");
+    const stateName = INDIAN_STATES[stateCode] || deepPick(rawData, ["state", "state_name", "state_cd"], "INDIA");
 
-    const maker = pick(d, ["maker_description", "maker", "manufacturer", "brand_name"], "");
-    const model = pick(d, ["maker_model", "model", "model_name", "vehicle_model"], "");
+    const maker = deepPick(rawData, ["maker_description", "maker", "manufacturer", "brand_name", "vehicle_maker", "make"], "");
+    const model = deepPick(rawData, ["maker_model", "model", "model_name", "vehicle_model", "variant"], "");
     const fullModel = [maker, model].filter(Boolean).join(" ") || "Registered Vehicle";
 
-    const ownerRaw = pick(d, ["owner_name", "owner", "registered_owner", "ownerName"], "Verified Owner");
-    const rto = pick(d, ["registered_at", "rto", "rto_name", "office_name", "registering_authority"], `${stateName} RTO`);
-    const regDate = pick(d, ["registration_date", "reg_date", "regn_date", "date_of_registration"], "N/A");
-    const fuel = pick(d, ["fuel_type", "fuel", "fuel_descr"], "N/A");
-    const chassis = maskId(pick(d, ["chassis_no", "chasi_no", "chassis_number"], "N/A"));
-    const engine = maskId(pick(d, ["engine_no", "engi_no", "engine_number"], "N/A"));
-    const insurance = pick(d, ["insurance_upto", "insurance_validity", "ins_upto"], "N/A");
-    const fitness = pick(d, ["fit_up_to", "fitness_upto", "fitness_validity"], "N/A");
-    const pucc = pick(d, ["pucc_upto", "puc_upto", "pollution_upto"], "N/A");
-    const vClass = pick(d, ["vehicle_class", "vh_class_desc", "class"], "LMV");
-    const color = pick(d, ["color", "vehicle_color", "body_type"], "Standard");
-    const cc = pick(d, ["cubic_capacity", "cc"], "");
-    const seats = pick(d, ["seat_capacity", "seating_capacity"], "");
+    const rto = deepPick(rawData, ["registered_at", "rto", "rto_name", "office_name", "registering_authority", "rto_office"], `${stateName} RTO`);
+    const regDate = deepPick(rawData, ["registration_date", "reg_date", "regn_date", "date_of_registration", "rc_regn_dt"], "N/A");
+    const fuel = deepPick(rawData, ["fuel_type", "fuel", "fuel_descr", "fuel_norms"], "N/A");
+    const chassis = maskId(deepPick(rawData, ["chassis_no", "chasi_no", "chassis_number", "chassis"], "N/A"));
+    const engine = maskId(deepPick(rawData, ["engine_no", "engi_no", "engine_number", "engine"], "N/A"));
+    const insurance = deepPick(rawData, ["insurance_upto", "insurance_validity", "ins_upto", "rc_insurance_upto"], "N/A");
+    const fitness = deepPick(rawData, ["fit_up_to", "fitness_upto", "fitness_validity", "rc_fit_upto"], "N/A");
+    const pucc = deepPick(rawData, ["pucc_upto", "puc_upto", "pollution_upto", "rc_pucc_upto"], "N/A");
+    const vClass = deepPick(rawData, ["vehicle_class", "vh_class_desc", "class", "category"], "LMV");
+    const color = deepPick(rawData, ["color", "vehicle_color", "body_type", "colour"], "Standard");
+    const cc = deepPick(rawData, ["cubic_capacity", "cc", "engine_cc"], "");
+    const seats = deepPick(rawData, ["seat_capacity", "seating_capacity", "seats"], "");
     const specs = [cc ? `${cc} cc` : "", seats ? `${seats} Seater` : ""].filter(Boolean).join(" • ") || "Standard Specs";
 
-    const ownerNo = pick(d, ["owner_number", "owner_sr_no", "ownership"], "1");
+    const ownerNo = deepPick(rawData, ["owner_number", "owner_sr_no", "ownership", "owner_count"], "1");
     const ownershipLabel = ownerNo === "1" ? "1st Owner" : ownerNo === "2" ? "2nd Owner" : `${ownerNo} Owner`;
 
-    const financer = pick(d, ["financer", "financier", "hypothecation"], "");
+    const financer = deepPick(rawData, ["financer", "financier", "hypothecation", "financer_name"], "");
     const financeShort = financer && financer.toLowerCase() !== "na" && financer.toLowerCase() !== "none"
       ? financer
       : "No Active Loan";
@@ -122,8 +143,8 @@ export default async function handler(req, res) {
       ? `Hypothecated to ${financer}`
       : "Not Hypothecated (Cash / Loan Cleared)";
 
-    const blacklist = pick(d, ["blacklist_status", "noc_details"], "Clean (No Case)");
-    const rcStatus = pick(d, ["rc_status", "status"], "ACTIVE").toUpperCase();
+    const blacklist = deepPick(rawData, ["blacklist_status", "blacklist"], "Clean (No Case)");
+    const rcStatus = deepPick(rawData, ["rc_status", "status"], "ACTIVE").toUpperCase();
 
     return res.status(200).json({
       success: true,
@@ -131,11 +152,11 @@ export default async function handler(req, res) {
         formattedPlate: clean,
         state: stateName.toUpperCase(),
         status: rcStatus,
-        maskedOwner: maskOwnerName(ownerRaw),
+        maskedOwner: maskOwnerName(ownerCheck),
         model: fullModel,
         rto,
         regDate,
-        vehicleAge: pick(d, ["vehicle_age"], "Verified RC"),
+        vehicleAge: deepPick(rawData, ["vehicle_age", "age"], "Verified RC"),
         fuel,
         chassis,
         engine,
@@ -149,7 +170,7 @@ export default async function handler(req, res) {
         blacklistStatus: blacklist,
         financeShort,
         financerFull,
-        nocStatus: pick(d, ["noc_details"], "No NOC Issued • Home State Active"),
+        nocStatus: deepPick(rawData, ["noc_details", "noc_status"], "No NOC Issued • Home State Active"),
         odometerLog: "Live Vahan RC Record",
         challans: [],
         timeline: [
